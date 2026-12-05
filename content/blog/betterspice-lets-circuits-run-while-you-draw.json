@@ -1,0 +1,32 @@
+{
+  "slug": "betterspice-lets-circuits-run-while-you-draw",
+  "title": "BetterSPICE lets circuits run while you draw",
+  "date": "2026-12-05",
+  "excerpt": "BetterSPICE is a free, open-source SPICE simulator that updates voltages and currents live as you edit the schematic.",
+  "tags": [
+    "Dev Tools",
+    "Web"
+  ],
+  "body": "A 230 V AC source feeding a transformer, a microcontroller and a few discrete parts can start moving voltage and current the moment the first wire is placed. BetterSPICE shows the wires turn blue-green, the current dots stretch into dashes, and the scope scrolls, all without a separate “run” button. Press F5 and the same schematic instantly switches to a full transient, AC or DC analysis, letting the engineer compare quick visual feedback with a precise numerical result.\n\nThe app lives in a single window, runs on Windows, macOS, Linux and any modern browser, and the source is available on GitHub. The free binary matches ngspice on every one of the 4 647 test signals the developers measured. The sections below explain how the live view, continuous editing, and broad import support turn a schematic into an interactive experiment.  \n\n[BetterSPICE website](https://bspicesim.com/)\n\n## Live voltage colouring and current dots  \n\nBetterSPICE paints each wire on a single colour scale that spans from 1 mV to 1 kV ± 60 V. A 5 V rail and a 230 V line therefore have distinct, repeatable hues, and pointing at any wire highlights its exact voltage on a small bar.  \n\nCurrent appears as moving dots that grow into dashes as the magnitude rises, so a rising inductor current becomes a solid line in real time. The visual feedback updates instantly as soon as the circuit has a source and a ground, meaning there is no separate “start simulation” step.  \n\nThe colour scheme provides a quick sanity check. If a wire that should sit at 12 V stays in the 100 mV band, the engineer knows a connection is missing or a component is out of tolerance. The live view runs on the native engine for boards with 100 parts or more, and on a 578-part board it is about 1.4 times faster than the same workload compiled to WebAssembly, according to the developers.\n\n## Edit without restarting the simulation  \n\nChanging a resistor value, swapping a capacitor, or tweaking a microcontroller pin voltage does not reset the simulation. Capacitors retain their voltage, inductors keep their current, and the waveforms continue from the new operating point. Keys 1-4 adjust the simulation speed, letting a 50 Hz rectifier be watched in real time while a 1 MHz converter can be slowed down for detailed inspection.  \n\nWhen the timebase chosen by the toolbar cannot keep up with the circuit’s activity, BetterSPICE shows a banner that explains the reduced accuracy and offers “Balanced” or “Fast” modes to keep the display responsive.  \n\nTolerance bands can be enabled to shade the range each scope trace takes as parts vary within their specified tolerances (1 % for resistors, 10 % for capacitors, 20 % for inductors). This makes it easy to see how part spread affects ripple, overshoot or phase margin without leaving the live view.\n\n## Import from major EDA tools  \n\nBetterSPICE accepts schematics from KiCad 6-10, EasyEDA Pro, LTspice .asc, Altium (.SchDoc, multi-sheet .PrjPcb), Multisim (.ms11-.ms14) and generic SPICE netlists. Import is done through the File → Import menu or by dropping a file onto the window. The result is a fully drawn schematic with wires, parts, and an import report that lists every component as “matched”, “approximated” or “not imported”.  \n\nThe import accuracy is high: on LTspice’s 61 example schematics the connections match LTspice’s own netlists exactly; on 13 open-hardware Altium projects 2 528 pins line up with the board nets; and on 237 real Multisim files 95.9 % of parts are matched. After import, the live voltage colouring and current dots work immediately, allowing engineers to pick up a design from another tool and start interacting with it right away.\n\n## The takeaway  \n\nBetterSPICE turns a static schematic into a live laboratory. Colour-coded wires and current dots give instant visual clues, edits never restart the engine, and import from the major EDA suites means a design can be brought in and examined without translation headaches. Press F5 for a full analysis, then keep tweaking while the circuit keeps running.",
+  "sources": [
+    {
+      "title": "BetterSPICE is a free, open-source SPICE circuit simulator",
+      "url": "https://bspicesim.com/"
+    }
+  ],
+  "popularity": 14,
+  "readingMinutes": 4,
+  "quality": {
+    "tone": 8,
+    "specificity": 8,
+    "engagement": 7,
+    "grounded": 9
+  },
+  "model": "openai/gpt-oss-120b",
+  "thumbnail": "/blog/betterspice-lets-circuits-run-while-you-draw.jpg",
+  "thumbnailCredit": {
+    "name": "Umberto",
+    "url": "https://unsplash.com/@umby?utm_source=daivik_portfolio&utm_medium=referral",
+    "photoUrl": "https://unsplash.com/photos/blue-circuit-board-jXd2FSvcRr8?utm_source=daivik_portfolio&utm_medium=referral"
+  }
+}
