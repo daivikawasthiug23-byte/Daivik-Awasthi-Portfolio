@@ -1,0 +1,33 @@
+{
+  "slug": "post-quantum-secure-boot-for-esp32-and-pico-2-in-rust",
+  "title": "Post-quantum secure boot for ESP32 and Pico 2 in Rust",
+  "date": "2026-12-06",
+  "excerpt": "A Rust bootloader uses FN-DSA-512 signatures to verify firmware on ESP32-C3, ESP32-C5, ESP32-C6 and RP2350 boards.",
+  "tags": [
+    "Security",
+    "Systems",
+    "Dev Tools"
+  ],
+  "body": "A prototype bootloader for ESP32-C3, ESP32-C5, ESP32-C6 and the RP2350 used in the Pico 2 now authenticates firmware with a post-quantum signature. The project, microtun-boot, is written in Rust and follows MCUboot’s on-flash image layout (header, TLVs, trailer). Each image is signed with FN-DSA-512 over SHA-256, and the bootloader refuses any encrypted or compressed payload. Because the same code runs under QEMU, the full boot flow can be validated without a physical board.\n\nThe repository shows how to build, sign and flash a secure bootloader in a single command, and it includes three upgrade strategies, hardware-backed anti-rollback counters, and a complete regression suite. This article walks through the boot format, the upgrade options, the build and test workflow, and ends with a concrete step to try the prototype.\n\n## Boot format matches MCUboot, but uses a post-quantum signature\n\nMicrotun-boot stores images exactly like MCUboot: a fixed-size header, optional TLVs, and a trailer that holds the signature. The signature algorithm is the experimental FN-DSA-512-exp profile, defined in the microtun-signer CLI and based on a pre-standard FIPS 206 draft. The bootloader hashes the image payload with SHA-256, then verifies the FN-DSA-512 signature before jumping to the application entry point. If verification fails, the bootloader never hands control to the image and falls back to a known-good slot.\n\nThe source explicitly rejects encrypted or compressed images, keeping the verification path simple and deterministic. All on-flash structures are compatible with MCUboot tools such as `imgtool`, so existing image-creation pipelines can be reused.\n\n## Upgrade strategies and rollback protection\n\nMicrotun-boot implements three distinct upgrade flows:\n\n* swap-using-scratch, a test image is written to a scratch slot, verified, then swapped into the primary slot. The flow supports a test-only mode, a permanent upgrade, and automatic revert on power loss.  \n* overwrite-only, the new image overwrites the old one in place. This is the simplest flow but offers no built-in revert.  \n* direct-XIP, the image is executed directly from flash, optionally with a revert slot.\n\nAll strategies share a common anti-rollback policy. The bootloader maintains a hardware security counter that increments on each successful upgrade, preventing downgrade attacks. The `imgtool` command line can also enforce a minimum version (`--vid`/`--cid`) and a vendor ID, adding another layer of protection.\n\n## Building, flashing and testing with Rust and QEMU\n\nThe project requires Rust 1.95 or newer, `imgtool`, and the `microtun-signer` CLI 0.16 or later on the host PATH. Each board directory contains a `Cargo.toml` that selects the correct target triple, so a single `cargo run --release` builds, signs, and flashes the bootloader together with a test application.\n\n```text\ncd boards/esp32-c3-mini-1/firmware\ncargo run --release\n```\n\nThe command performs three steps:\n\n1. Compile the bootloader and example firmware for the target MCU.  \n2. Create an MCUboot-compatible image with `imgtool`.  \n3. Sign the image using `microtun-signer`, which applies the FN-DSA-512 signature.\n\nIf the environment variable `NO_FLASH` is set, the flashing step is skipped and only the signed binary is produced:\n\n```text\ncd boards/esp32-c3-mini-1/firmware\nNO_FLASH=1 cargo run --release\n```\n\nThe resulting `.bin` can be stored as a CI artifact or handed to a separate flashing service.\n\nTesting does not require hardware. The `microtun-boot-qemu` crate defines a QEMU board that runs the full boot chain, including signature verification and upgrade logic. Host-side tests are located in the `testing` folder and can be invoked with:\n\n```bash\npython3 -m pip install imgtool cargo test   # installs dependencies\ncargo test --workspace                     # runs the regression suite\n```\n\nPhysical boards run a smoke suite that flashes a complete boot chain and checks the boot output. The QEMU regression suite validates the same behavior in software, making it possible to verify the prototype on a laptop alone.\n\n## Example: flashing a simple “blinky” application\n\nThe repository includes a minimal “blinky” example that toggles an LED after the bootloader has verified the image. To try it on an ESP32-C3 board:\n\n```text\ncd boards/esp32-c3-mini-1/firmware\ncargo run --release          # builds, signs and flashes both bootloader and blinky\n```\n\nAfter the board resets, the bootloader authenticates the image, then the LED starts blinking at a 1 Hz rate. If the signature is corrupted (for example, by editing the binary), the bootloader refuses to start the application and the LED remains off, demonstrating the protection in action.\n\n## The takeaway\n\nMicrotun-boot shows that a Rust bootloader can adopt MCUboot’s on-flash layout while replacing traditional ECDSA/RSA signatures with a post-quantum FN-DSA-512 scheme. It supports three upgrade strategies, hardware-backed anti-rollback counters, and a full QEMU-based test suite. Using `cargo run --release` (or `NO_FLASH=1 cargo run --release` for CI) provides a reproducible path from source to a signed image, giving teams a concrete baseline for post-quantum secure boot on ESP32 or Pico 2 hardware.",
+  "sources": [
+    {
+      "title": "Show HN: Post-quantum secure boot for the ESP32 and Pico 2",
+      "url": "https://github.com/microtun/microtun-boot"
+    }
+  ],
+  "popularity": 8,
+  "readingMinutes": 4,
+  "quality": {
+    "tone": 8,
+    "specificity": 8,
+    "engagement": 7,
+    "grounded": 9
+  },
+  "model": "openai/gpt-oss-120b",
+  "thumbnail": "/blog/post-quantum-secure-boot-for-esp32-and-pico-2-in-rust.jpg",
+  "thumbnailCredit": {
+    "name": "Umberto",
+    "url": "https://unsplash.com/@umby?utm_source=daivik_portfolio&utm_medium=referral",
+    "photoUrl": "https://unsplash.com/photos/blue-circuit-board-jXd2FSvcRr8?utm_source=daivik_portfolio&utm_medium=referral"
+  }
+}
