@@ -1,0 +1,32 @@
+{
+  "slug": "quantum-network-cuts-ecc-key-recovery-to-seconds",
+  "title": "Quantum network cuts ECC key recovery to seconds",
+  "date": "2026-12-10",
+  "excerpt": "A fleet of up to 13 entangled quantum computers can break secp256k1 in about 21 seconds.",
+  "tags": [
+    "Security",
+    "Systems"
+  ],
+  "body": "A recent arXiv paper shows that a handful of quantum computers linked together can bring the time needed to break the secp256k1 curve down to a few tens of seconds.\n\nThe authors calculate that at most 13 quantumly networked machines are enough to recover a private key in roughly 21 seconds on a fast-clock superconducting platform. That figure pushes the probability of a successful on-spend attack on Bitcoin from about 61 % to 96 % and makes a similar threat realistic for Ethereum.\n\nThe paper splits Shor’s algorithm for the discrete-logarithm problem into two phases. The pre-key phase prepares a quantum state that depends only on the group description and a generator. The post-key phase consumes that state together with the target public key to extract the private key. By distributing the work across many primed machines, the costly post-key latency can be collapsed to a single windowed group operation.\n\n## Distribute Shor’s pre-key phase across many machines\n\nIn the traditional single-machine approach, the pre-key phase must be run for each target public key because the quantum state is consumed. The authors point out that the pre-key work dominates the overall runtime when the window size \\(w\\) is small relative to the key length \\(m\\).\n\nTheir solution is to run the pre-key phase on a fleet of machines in parallel, each creating its own primed state. Once a fleet of \\(m/w\\) machines is ready, the post-key phase can be performed on each machine independently, reducing the per-key latency to roughly \\(m/w\\) windowed operations instead of \\(m/w\\) plus the pre-key cost.\n\nThe trade-off is clear: a larger fleet lowers the per-key time but requires many independent quantum computers, each capable of the full pre-key preparation. Classical networking alone can achieve the same latency for moderate key sizes using Ekerå’s multi-run trade-offs, but the required fleet grows quickly because each machine must repeat the expensive pre-key step.\n\n## Entangle machines to reduce fleet size\n\nTo avoid the explosion in hardware, the authors propose entangling the machines before the pre-key phase. By creating a shared entangled state across roughly \\(m/w\\) devices, the pre-key work can be executed once and then distributed virtually across the fleet. After the initial entanglement, no further quantum communication is needed; the computation proceeds as if a single large quantum computer were split among the machines.\n\nThis quantum networking step cuts the required fleet size dramatically. The paper estimates that for the 256-bit secp256k1 curve and a window size of 20 qubits, only about 13 quantumly networked machines are sufficient. In contrast, a purely classical network would need up to 37 machines to reach the same 21-second recovery time. The entanglement therefore reduces hardware cost while preserving the speed advantage.\n\n## Speed estimates for secp256k1 on superconducting hardware\n\nThe authors base their timing model on a fast-clock superconducting architecture. They assume a gate time of a few nanoseconds and a window size \\(w\\) that balances qubit count against circuit depth. Under those assumptions, a single primed machine can execute the post-key operation in roughly \\(m/w\\) windowed group operations. With 13 entangled machines, the combined system performs the entire key recovery in about 21 seconds.\n\nThe paper also quantifies the impact on cryptocurrency security. For Bitcoin, the probability of a successful on-spend attack rises from roughly 61 % to 96 % when the attack window shrinks to the 10-minute block time. Ethereum, whose block time is shorter, becomes vulnerable for the first time under this model. The authors do not claim any real-world implementation; the numbers are projections based on the described hardware parameters.\n\n## The takeaway\n\nDistributing Shor’s pre-key phase across a small, entangled quantum network can shrink secp256k1 key recovery to tens of seconds on realistic superconducting hardware. The concrete estimate of 13 quantumly networked machines achieving ~21 seconds comes directly from the arXiv paper [Quantum attacks on elliptic curve cryptography within the block times of most cryptocurrencies](https://arxiv.org/abs/2612.13694).\n\nReducing fleet size with entanglement offers a clear hardware advantage over purely classical coordination, and the speedup dramatically raises the success probability of on-spend attacks on major cryptocurrencies.",
+  "sources": [
+    {
+      "title": "Quantum attacks on ECC within the block times of most cryptocurrencies",
+      "url": "https://arxiv.org/abs/2612.13694"
+    }
+  ],
+  "popularity": 11,
+  "readingMinutes": 4,
+  "quality": {
+    "tone": 8,
+    "specificity": 8,
+    "engagement": 7,
+    "grounded": 9
+  },
+  "model": "openai/gpt-oss-120b",
+  "thumbnail": "/blog/quantum-network-cuts-ecc-key-recovery-to-seconds.jpg",
+  "thumbnailCredit": {
+    "name": "Markus Winkler",
+    "url": "https://unsplash.com/@markuswinkler?utm_source=daivik_portfolio&utm_medium=referral",
+    "photoUrl": "https://unsplash.com/photos/a-close-up-of-a-typewriter-with-a-paper-on-it-FUQWePRf0Qc?utm_source=daivik_portfolio&utm_medium=referral"
+  }
+}
