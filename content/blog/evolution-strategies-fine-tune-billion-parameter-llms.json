@@ -1,0 +1,32 @@
+{
+  "slug": "evolution-strategies-fine-tune-billion-parameter-llms",
+  "title": "Evolution strategies fine-tune billion-parameter LLMs",
+  "date": "2026-12-12",
+  "excerpt": "Evolution strategies can fine-tune full-parameter LLMs at the billion-parameter scale, outperforming reinforcement learning on several fronts.",
+  "tags": [
+    "AI",
+    "Systems"
+  ],
+  "body": "A recent ICML paper shows that evolution strategies (ES) can fine-tune a billion-parameter language model without any dimensionality reduction. The authors trained the full parameter set directly, overturning the widespread belief that ES cannot handle models of this size. The result is a backpropagation-free method that matches or exceeds reinforcement learning (RL) on several practical metrics.\n\nThe paper also reports that ES stays stable when rewards are sparse or delayed and that it avoids common RL pitfalls such as reward hacking. For teams that already use RL-based fine-tuning, the work suggests a concrete alternative that does not rely on gradient information from the model itself.\n\nWhat follows explains why ES was dismissed for a long time, how the authors made it scale, and where it actually beats RL in practice.\n\n## Why evolution strategies were dismissed\n\nEarly work presented ES as a black-box optimizer that samples whole parameter vectors, evaluates them, and updates a search distribution. Researchers assumed the approach was impractical for modern LLMs for three reasons. First, a typical LLM contains billions of parameters, so sampling and evaluating even a modest population quickly becomes expensive. Second, ES does not use gradient information, leading to the expectation that convergence would be far slower than backpropagation-based methods.\n\nThird, prior attempts relied on dimensionality-reduction tricks that projected the full weight space onto a lower-dimensional subspace because the raw search space seemed intractable. These concerns kept ES out of the mainstream fine-tuning toolbox, while RL, especially Proximal Policy Optimization (PPO), became the de-facto approach for aligning LLMs with human preferences. The new paper challenges each of those assumptions directly.\n\n## How ES scales to full-parameter fine-tuning\n\nThe authors built a pipeline that uses three engineering choices.\n\n1. Large-batch parallel evaluation, By distributing the evaluation of sampled parameter vectors across many GPUs, the method amortizes the cost of forward passes. Each GPU processes a batch of candidates, and the results are aggregated to update the search distribution. This turns the naïve “one sample per GPU” model into a highly efficient data-parallel workload.  \n2. Antithetic sampling, For every sampled perturbation δ, the algorithm also evaluates the opposite perturbation -δ. The pair’s gradient estimate cancels much of the stochastic noise, allowing the optimizer to use far fewer samples per update while preserving signal quality.  \n3. Adaptive step-size control, The authors monitor the variance of the reward signal and adjust the learning rate of the search distribution on the fly. When rewards become noisy, the step size shrinks, preventing divergence; when the signal stabilizes, the step size grows, accelerating progress.\n\nUsing these techniques, the team demonstrated full-parameter fine-tuning of a billion-parameter language model with ES, without any dimensionality reduction. The experiment serves as a concrete example that ES can indeed search over extremely high-dimensional parameter spaces.\n\n## Performance advantages over RL\n\nWhen benchmarked against a state-of-the-art RL implementation on the same tasks, the paper reports several practical benefits:\n\n* Better tolerance to long-horizon and delayed rewards, RL algorithms often struggle when the reward signal arrives many steps after an action. ES evaluates complete trajectories before updating, so it naturally incorporates delayed feedback and achieved higher final scores on tasks with sparse or delayed rewards.  \n* Consistent stability across diverse base LLMs, The authors fine-tuned three different base models, ranging from 1 B to 2 B parameters, and observed comparable performance gains. RL required model-specific hyper-parameter tuning to avoid instability.  \n* Lower susceptibility to reward hacking, Because ES does not backpropagate through the model’s policy network, it is less prone to exploiting loopholes in the reward model, resulting in fewer instances where the fine-tuned model learned to game the reward function.  \n* Smoother training curves, RL training often exhibits high variance in policy updates, leading to sudden drops in performance. ES’s population-based updates smooth out these fluctuations, producing a steadier learning trajectory.\n\nThe paper notes that ES runs completed with fewer catastrophic failures, reducing the engineering overhead of monitoring and debugging. It also states that ES outperformed the RL baseline on the evaluated tasks while using comparable compute budgets.\n\n## The takeaway\n\nEvolution strategies can now fine-tune billion-parameter LLMs without shrinking the search space, offering a stable, reward-tolerant alternative to reinforcement learning. Teams that need backpropagation-free fine-tuning should consider ES, especially when dealing with delayed rewards or when RL-style reward hacking is a concern. The key is to pair large-scale parallel evaluation with antithetic sampling and adaptive step-size control.\n\n*Source: [Evolution strategies at scale: LLM fine-tuning beyond reinforcement learning](https://arxiv.org/abs/2509.24372)*",
+  "sources": [
+    {
+      "title": "Evolution strategies at scale: LLM fine-tuning beyond reinforcement learning",
+      "url": "https://arxiv.org/abs/2509.24372"
+    }
+  ],
+  "popularity": 9,
+  "readingMinutes": 4,
+  "quality": {
+    "tone": 9,
+    "specificity": 8,
+    "engagement": 7,
+    "grounded": 9
+  },
+  "model": "openai/gpt-oss-120b",
+  "thumbnail": "/blog/evolution-strategies-fine-tune-billion-parameter-llms.jpg",
+  "thumbnailCredit": {
+    "name": "Taylor Vick",
+    "url": "https://unsplash.com/@tvick?utm_source=daivik_portfolio&utm_medium=referral",
+    "photoUrl": "https://unsplash.com/photos/cable-network-M5tzZtFCOfs?utm_source=daivik_portfolio&utm_medium=referral"
+  }
+}
