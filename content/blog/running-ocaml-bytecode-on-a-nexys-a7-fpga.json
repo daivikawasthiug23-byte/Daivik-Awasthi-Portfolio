@@ -1,0 +1,32 @@
+{
+  "slug": "running-ocaml-bytecode-on-a-nexys-a7-fpga",
+  "title": "Running OCaml bytecode on a Nexys A7 FPGA",
+  "date": "2026-12-13",
+  "excerpt": "An OCaml bytecode CPU was built on a Digilent Nexys A7-100T using Hardcaml and runs the unmodified OCaml 5.5.2 toplevel.",
+  "tags": [
+    "Systems",
+    "Dev Tools"
+  ],
+  "body": "A Digilent Nexys A7-100T sat untouched for months until the idea of running OCaml bytecode landed on the board. The FPGA is an Artix-7 XC7A100T with 63 k LUTs, 135 block RAMs (≈600 KB) and a USB-UART. The host side runs on a Raspberry Pi 5, which programs the device with openFPGALoader and talks to the UART while the bitstream is compiled on an x86 workstation.\n\nThe project builds a CPU that executes the same bytecode used by the OCaml 5.5.2 toplevel. The core is described in Hardcaml, an OCaml-embedded hardware description language, and the reference model is the unmodified `ocamlrun`. Twelve days after the first commit, the OCaml toplevel runs on the FPGA unchanged.\n\n## Choosing a toolchain beyond Vivado  \n\nVivado proved cumbersome. The download was 21 GB, it occupied 61 GB on disk, and the 2026.1 release required a node-locked licence that needed an activation email for a university address. The licence tool also failed on the Ubuntu version shipped with the board.  \n\nThe open-source openXC7 flow, Yosys for synthesis, nextpnr for place-and-route, and Project X-Ray for device data, was only 1.5 GB and built in seconds. It required no account and avoided the licence hassle. The only hiccup was Digilent’s XDC constraints file, which crashed nextpnr’s parser; a couple of `sed` edits fixed the format.  \n\nBoth flows were kept throughout development. Vivado provided the official timing reports, while nextpnr’s estimates were optimistic for paths that crossed DSP multipliers. Later attempts showed that openXC7 could not drive the DDR2 memory at all, confirming the need to retain Vivado for final timing closure.\n\n## Implementing the ZINC core with Hardcaml  \n\nThe CPU, named ZINC after Xavier Leroy’s 1990 experiment, uses 32-bit values: 31-bit tagged integers and byte-addressed pointers, matching the 32-bit OCaml runtime. Because OCaml bytecode is word-size agnostic, the design fits comfortably into the block RAMs.  \n\nHardcaml replaces a traditional Verilog description with ordinary OCaml code. The entire design, tests, simulator, and generator are built with `dune`. The first prototype was a simple LED counter simulated with Cyclesim, then synthesized with both Vivado and openXC7. The counter blinked on the board, confirming that the Hardcaml flow worked end-to-end.  \n\nThe core itself is a multi-cycle state machine (fetch, decode, execute) written with Hardcaml’s Always DSL. Unimplemented opcodes cause the core to halt and expose the offending opcode, allowing the test harness to drive incremental development. The host loads programs by reading an OCaml bytecode executable, unmarshalling the initial global data with the host’s own `Marshal` module, and laying the data out as 32-bit blocks. The hardware only ever sees this memory image.\n\n## Lockstep testing against ocamlrun  \n\nA key reliability technique is lockstep checking against `ocamlrun`. When `ocamlrun` is invoked with `OCAMLRUNPARAM=t=2`, it prints the full machine state before every instruction: program counter, opcode, accumulator, environment pointer, stack depth, and each stack slot. The test harness loads the same image into the Hardcaml simulation memories and compares every step to the reference trace. Comparisons treat pointers by tag and size rather than raw address, catching subtle mismatches.  \n\nFor example, an early test program performed `100 - 58`. The bytecode emitted a `CONSTINT` with the untagged operand `100`. The core stored this value directly in the accumulator, but the checker expected a tagged integer. On the next step the checker saw an even value `100` and flagged it as a pointer error, revealing a bug in the tagging logic.  \n\nThe lockstep approach scales: adding a new test is as simple as dropping a `.ml` file into the harness. The checker immediately validates the core against the reference model, ensuring that every instruction behaves exactly as the OCaml runtime expects.\n\n## The takeaway  \n\nRunning OCaml bytecode on a Nexys A7 is practical when the toolchain avoids Vivado’s licence friction, Hardcaml provides an OCaml-centric hardware description, and lockstep testing guarantees functional parity with `ocamlrun`.  \n\nThe UART loader, which uses fixed 9-byte packets to write code and data, start the core, and read back status, demonstrates that the entire flow, from host loading to on-board execution, matches simulation results. Use openXC7 for rapid iteration, keep Vivado for final timing, and let lockstep checks drive confidence in the implementation.",
+  "sources": [
+    {
+      "title": "Zinc: An OCaml Bytecode CPU on FPGA",
+      "url": "https://www.tunbury.org/2026/12/02/zinc-fpga/"
+    }
+  ],
+  "popularity": 7,
+  "readingMinutes": 4,
+  "quality": {
+    "tone": 8,
+    "specificity": 8,
+    "engagement": 7,
+    "grounded": 9
+  },
+  "model": "openai/gpt-oss-120b",
+  "thumbnail": "/blog/running-ocaml-bytecode-on-a-nexys-a7-fpga.jpg",
+  "thumbnailCredit": {
+    "name": "Igor Omilaev",
+    "url": "https://unsplash.com/@omilaev?utm_source=daivik_portfolio&utm_medium=referral",
+    "photoUrl": "https://unsplash.com/photos/a-computer-chip-with-the-letter-a-on-top-of-it-eGGFZ5X2LnA?utm_source=daivik_portfolio&utm_medium=referral"
+  }
+}
