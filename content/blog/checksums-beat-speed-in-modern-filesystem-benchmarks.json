@@ -1,0 +1,33 @@
+{
+  "slug": "checksums-beat-speed-in-modern-filesystem-benchmarks",
+  "title": "Checksums beat speed in modern filesystem benchmarks",
+  "date": "2026-12-14",
+  "excerpt": "Copy-on-write filesystems kept data intact under silent corruption while traditional RAID gave back bad data.",
+  "tags": [
+    "Systems",
+    "Data",
+    "Security"
+  ],
+  "body": "Checksums protect data where speed contests fall short\n\nFor twenty years the filesystem battle has been measured by raw throughput on a single disk. The usual story runs *fio* with default options, crowns the fastest, and moves on. That view ignores the core promise of modern copy-on-write filesystems: they should tell you when data has been corrupted. The modern-fs-benchmark suite, run on real NVMe, SAS HDD and hybrid SSD+HDD boxes, flips the script. It injects silent corruption and watches which filesystems keep the test file intact.\n\nThe benchmark’s headline is simple: every filesystem that computes checksums, Btrfs, bcachefs, OpenZFS and, by design, NTFS/ReFS, returned a clean file after corruption, while XFS and ext4 on plain md/LVM RAID handed back corrupted data without error. By the end of this post you will understand why a checksum-enabled filesystem is often the safer bet, even when it appears slower on paper.\n\n## Checksums protect data where speed contests fall short\n\nThe benchmark injects bit-flips into the underlying block device while a workload runs. In each of the three hardware setups, the three copy-on-write filesystems that store per-block checksums verified the data before returning it, so the test file remained uncorrupted. XFS and ext4, which lack built-in checksums, reported the corrupted file as if nothing was wrong, and the benchmark recorded a non-zero exit code for those runs.\n\nThis behavior matches the design goals of Btrfs, bcachefs and OpenZFS. Their metadata and data blocks carry a checksum, and the filesystem validates it on read. When the checksum fails, the read returns an error instead of silently propagating bad data.\n\nThe result is a higher confidence that “what you read is what you wrote”, a guarantee that raw-speed numbers alone cannot provide. The source for these findings is the article [Checksums Won: Btrfs, bcachefs, OpenZFS, XFS, NTFS and ReFS in Late 2026](https://www.padoka.org/2026/09/25/checksums-won-btrfs-bcachefs-openzfs-xfs-ntfs-and-refs-in-late-2026/).\n\n## How copy-on-write layouts handled silent corruption\n\nCopy-on-write (CoW) means that updates never overwrite existing blocks; instead they write new blocks and then atomically switch a pointer. This approach, combined with checksums, gives two safety nets:\n\n1. The old block stays intact until the new block is fully written and verified.  \n2. The checksum validates the new block before it becomes visible.\n\nIn the benchmark, all three CoW filesystems kept the test file intact on every run, 3 out of 3 on each hardware configuration and 50 out of 50 in CI. The result is not a fluke; it is a direct consequence of the CoW design plus per-block integrity metadata. XFS, which uses a traditional write-in-place model and does not compute checksums for user data, cannot detect the injected corruption, so it passes the bad data through.\n\n## The hidden cost of checksums on HDDs\n\nThe “checksum tax” is often cited as a reason to avoid integrity-focused filesystems. The benchmark quantifies that cost on spinning disks. On the SAS HDD array, ZFS and bcachefs performed three to thirteen times the number of fsync-driven random writes that XFS and Btrfs managed. In concrete terms, the test observed that ZFS and bcachefs could sustain far more fsync-driven random write operations, but each write incurred the overhead of calculating and storing a checksum.\n\nBecause mechanical latency dominates HDD performance, the extra CPU cycles spent on checksum calculation become the primary bottleneck, inflating the apparent write cost. The benchmark’s median summary score still favoured the checksumming filesystems when integrity was factored in, showing that the tax is real but not crippling for most workloads.\n\n## The takeaway\n\nChecksums add measurable overhead on HDDs, but they prevent silent data corruption that speed-only benchmarks ignore. The modern-fs-benchmark shows that CoW filesystems with checksums keep data intact where XFS and ext4 do not. When choosing a filesystem, prioritize integrity first; the extra CPU work is a small price for guaranteed data correctness.",
+  "sources": [
+    {
+      "title": "Checksums Won: Btrfs, Bcachefs, OpenZFS, XFS, NTFS and ReFS in Late 2026",
+      "url": "https://www.padoka.org/2026/09/25/checksums-won-btrfs-bcachefs-openzfs-xfs-ntfs-and-refs-in-late-2026/"
+    }
+  ],
+  "popularity": 8,
+  "readingMinutes": 3,
+  "quality": {
+    "tone": 8,
+    "specificity": 8,
+    "engagement": 7,
+    "grounded": 9
+  },
+  "model": "openai/gpt-oss-120b",
+  "thumbnail": "/blog/checksums-beat-speed-in-modern-filesystem-benchmarks.jpg",
+  "thumbnailCredit": {
+    "name": "İsmail Enes Ayhan",
+    "url": "https://unsplash.com/@ismailenesayhan?utm_source=daivik_portfolio&utm_medium=referral",
+    "photoUrl": "https://unsplash.com/photos/server-room-aisle-with-metal-equipment-racks-lVZjvw-u9V8?utm_source=daivik_portfolio&utm_medium=referral"
+  }
+}
