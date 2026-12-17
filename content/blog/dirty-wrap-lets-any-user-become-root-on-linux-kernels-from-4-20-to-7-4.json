@@ -1,0 +1,32 @@
+{
+  "slug": "dirty-wrap-lets-any-user-become-root-on-linux-kernels-from-4-20-to-7-4",
+  "title": "Dirty Wrap lets any user become root on Linux kernels from 4.20 to 7.4-rc6",
+  "date": "2026-12-17",
+  "excerpt": "The kTLS bug CVE-2026-145930 lets an unprivileged user overwrite a file’s page cache and gain host-root privileges across major distros.",
+  "tags": [
+    "Security",
+    "Systems"
+  ],
+  "body": "A recent report on CVE-2026-145930, dubbed “Dirty Wrap”, shows that any unprivileged user can obtain root on Linux kernels from v4.20 (released 2018-12-23) up to v7.4-rc6 (fixed 2026-12-06). The flaw lives in the kernel TLS (kTLS) implementation and lets an attacker overwrite the page cache of a file they can only read. Six major distributions were confirmed vulnerable with their default configurations, and container workloads on Ubuntu 22.04, 24.04 and SLES 16.1 can also be used to reach the host.\n\nThe exploit works by abusing a ring-buffer bug in the kTLS record handling. After a `splice()` call, kTLS keeps a cursor that points to the first free slot in the ring. The cursor is only meant for bookkeeping; the kernel never validates that the next `send()` starts at the expected offset. If the user-space buffer given to `send()` begins exactly where the previous entry ends, the kernel extends the previous entry instead of starting a new one.\n\nThe cursor stays on an empty slot while the copy wraps around the ring and writes the caller’s data into the first entry of the ring, which is the spliced file’s page cache. Because the spliced pages can belong to a read-only file, the attacker can silently corrupt that file’s cached contents.\n\n## How the kTLS ring buffer bug works\n\nkTLS builds each TLS record as a circular buffer of memory pieces. Two kinds of pieces exist:\n\n* Normal buffers that `send()` copies into.  \n* Pages that `splice()` adds without copying.  \n\nThe spliced pages may map the page cache of a file the caller can only read, such as `/bin/su`. After a `splice()`, kTLS leaves a cursor at the first free slot. The design assumes the next `send()` will start at the slot immediately after the previous entry. No check ensures the caller respects that layout.\n\nWhen the caller crafts a `send()` whose memory start aligns with the end of the previous entry, the kernel treats the new data as an extension of the previous entry. The cursor remains on an empty slot, so the copy operation wraps around the ring and overwrites the first entry, the spliced file’s page cache. In effect, the attacker writes arbitrary bytes into a read-only file’s cached pages without any permission check.\n\n## What the exploit overwrites to gain root\n\nThe public exploit targets `/bin/su`, a set-uid program that runs as root. By splicing the page cache of `/bin/su` into the kTLS ring and then triggering the wrap-around copy, the exploit replaces the program’s in-memory code with a payload that grants root privileges to any subsequent execution.\n\nBecause the kernel only updates the page cache, the on-disk binary remains unchanged; the modification disappears after a reboot or after the cache is flushed. The exploit is deterministic on mainline kernels 6.5 and later, and on earlier kernels it relies on a race that can be won within a second. The result is a fully privileged root shell for the unprivileged user who launched the exploit.\n\n## Mitigation steps until a patched kernel is installed\n\nAll supported stable branches received a fix on 2026-12-14. Until the updated kernel is deployed, the vulnerable `tls` module must be prevented from loading. Blacklisting the module alone is insufficient because many distributions (Ubuntu 22.04, 24.04 and SLES 16.1 on AWS) load `tls` automatically at boot or login. The recommended mitigation is to replace the module with a harmless binary and unload any existing instance:\n\n```bash\necho \"install tls /bin/false\" | sudo tee /etc/modprobe.d/dirtywrap.conf\nsudo modprobe -r bonding tls\n```\n\nAfter running the commands, verify that the module is absent with `lsmod | grep -w tls`. If nothing is printed, the module is not loaded. This approach works across the six confirmed distros and also blocks the module from being loaded inside containers that share the host kernel. For distributions that backport the vulnerable code into older kernels (e.g., RHEL 8.10 with a 4.18 kernel), the same mitigation applies because the module name and behavior are identical.\n\n## The takeaway\n\nThe Dirty Wrap bug shows that a single unchecked cursor in kTLS can let any user corrupt a read-only file’s page cache and capture root privileges. Until a patched kernel is in place, replace the `tls` module with `/bin/false` and unload any loaded instance. This short, reproducible step blocks the exploit across all affected kernels and distributions.",
+  "sources": [
+    {
+      "title": "Linux privilege escalation on every kernel from v4.20",
+      "url": "https://seclists.org/oss-sec/2026/q4/1214"
+    }
+  ],
+  "popularity": 14,
+  "readingMinutes": 4,
+  "quality": {
+    "tone": 8,
+    "specificity": 8,
+    "engagement": 7,
+    "grounded": 9
+  },
+  "model": "openai/gpt-oss-120b",
+  "thumbnail": "/blog/dirty-wrap-lets-any-user-become-root-on-linux-kernels-from-4-20-to-7-4.jpg",
+  "thumbnailCredit": {
+    "name": "Jake Walker",
+    "url": "https://unsplash.com/@jakewalker?utm_source=daivik_portfolio&utm_medium=referral",
+    "photoUrl": "https://unsplash.com/photos/green-computer-code-on-screen-MPKQiDpMyqU?utm_source=daivik_portfolio&utm_medium=referral"
+  }
+}
