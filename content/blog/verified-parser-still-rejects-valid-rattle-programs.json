@@ -1,0 +1,37 @@
+{
+  "slug": "verified-parser-still-rejects-valid-rattle-programs",
+  "title": "Verified parser still rejects valid Rattle programs",
+  "date": "2026-12-19",
+  "excerpt": "A formally verified Rattle parser mistakenly rejects programs with hints before literals, a supertrait named spec, and a target clause after an impl copy return type.",
+  "tags": [
+    "AI",
+    "Systems",
+    "Dev Tools"
+  ],
+  "body": "A tiny program that compiles in Rust fails to parse in Rattle, even though the only difference is a hint before a character literal. The source shows the parser rejecting the following file:\n\n```rust\nfn f(c: char) -> u8 {\n    match c {\n        #[allow(unreachable_patterns)] 'a' => 1,\n        _ => 0,\n    }\n}\n```\n\nReplace `'a'` with `1` and the file parses. The bug is not in the type checker; it is in the grammar that the formally verified parser follows. The author of the blog post “Three bugs in Anthropic's verified Rattle parser” points out that the grammar’s handling of hints, supertrait names, and target clauses causes three valid programs to be rejected 【https://modulovalue.com/blog/bugs-in-a-verified-parser/】.\n\nThe following sections break down each case, show the minimal control program that does parse, and explain why the specification is off by a single token rule.\n\n## Hint before a literal breaks a match\n\nRattle treats attributes such as `#[allow(unreachable_patterns)]` as “hints” that can appear before match arms, parameters, and statements. The parser drops the hint after checking every token inside the brackets. The check also looks at the token that follows the closing `]`. When that token is a string, char, or byte literal, the hint is rejected, and the whole file fails.\n\nThe concrete example above demonstrates the problem. The same hint placed before a numeric literal works:\n\n```rust\nmatch n {\n    #[allow(unreachable_patterns)] 1 => 1,\n    _ => 0,\n}\n```\n\nThe only difference is the literal type. The grammar mistakenly ties the hint’s acceptance to the next token’s category, even though hints are meant to be ignored by the type system. The fix would be to stop the stray-token check at the closing `]` instead of peeking at the following literal.\n\n## Supertrait named spec breaks a trait declaration\n\nRattle allows a trait to inherit from other traits, written as bounds after a colon. The grammar also reserves a handful of words, `always`, `canceled`, `panics_only_if`, `spec`, and `total_if`, to start contract clauses. Those words are ordinary identifiers elsewhere, but the parser stops parsing bounds as soon as it sees one of the reserved words followed by a `{`.\n\nConsider the trait declaration:\n\n```rust\ntrait Shown: spec {}\n```\n\nThe parser rejects it because it interprets `spec` as the start of a contract clause, not as a supertrait name. Adding any other bound after `spec` makes the parser accept the declaration:\n\n```rust\ntrait Shown: spec + Sized {}\n```\n\nHere the parser sees `+ Sized` after `spec` and correctly treats `spec` as a supertrait. The grammar should only treat those reserved words as clause starters when they appear in a contract context, not inside a trait-bound list.\n\n## Target clause after impl copy misparsed\n\nRattle’s return-type syntax allows an `impl` block with optional contract clauses. A clause that targets a specific architecture looks like `for \"x86-64-v3\" { … }`. The same keyword `for` also begins a higher-ranked bound such as `for<'a> Fn(&'a u8)`.\n\nThe buggy program is:\n\n```rust\nfn f() -> impl Copy for \"x86-64-v3\" { .. } { 1 }\n```\n\nThe parser reads the `for` after `impl Copy` as the start of another bound, not as a target clause, and the file fails. A control version that uses a different clause works:\n\n```rust\nfn f() -> impl Copy ensures { .. } { 1 }\n```\n\nBecause `ensures` is not a bound keyword, the parser treats it as a contract clause and accepts the program. The grammar would be correct if it looked ahead for a `<` after `for` to decide whether the token begins a higher-ranked bound; without that look-ahead, any `for` after a bound list is misinterpreted.\n\n## The takeaway\n\nA formally verified parser only guarantees conformance to its written specification, not that the specification matches the language designers’ intent. In Rattle, three small grammar rules, how hints interact with literals, how reserved words are treated in supertrait lists, and how `for` is disambiguated, cause valid programs to be rejected.\n\nThe fix is to adjust the grammar so that hints are ignored after the closing bracket, reserved words are only clause starters outside bound lists, and `for` is distinguished by a look-ahead for `<`. Those changes keep the verification intact while aligning the parser with the language’s intended syntax.",
+  "sources": [
+    {
+      "title": "Three bugs in Anthropic's verified Rattle parser",
+      "url": "https://modulovalue.com/blog/bugs-in-a-verified-parser/"
+    },
+    {
+      "title": "Anthropic's Rattle Language",
+      "url": "https://github.com/anthropics/rattle"
+    }
+  ],
+  "popularity": 5,
+  "readingMinutes": 4,
+  "quality": {
+    "tone": 8,
+    "specificity": 8,
+    "engagement": 7,
+    "grounded": 9
+  },
+  "model": "openai/gpt-oss-120b",
+  "thumbnail": "/blog/verified-parser-still-rejects-valid-rattle-programs.jpg",
+  "thumbnailCredit": {
+    "name": "Ilya Pavlov",
+    "url": "https://unsplash.com/@ilyapavlov?utm_source=daivik_portfolio&utm_medium=referral",
+    "photoUrl": "https://unsplash.com/photos/monitor-showing-java-programming-OqtafYT5kTw?utm_source=daivik_portfolio&utm_medium=referral"
+  }
+}
