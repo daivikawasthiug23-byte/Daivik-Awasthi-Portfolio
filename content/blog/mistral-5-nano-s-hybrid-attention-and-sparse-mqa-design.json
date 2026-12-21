@@ -1,0 +1,32 @@
+{
+  "slug": "mistral-5-nano-s-hybrid-attention-and-sparse-mqa-design",
+  "title": "Mistral 5 Nano’s hybrid attention and sparse MQA design",
+  "date": "2026-12-21",
+  "excerpt": "Mistral 5 Nano mixes softmax and linear attention with sparse multi-query attention to cut memory and speed up inference.",
+  "tags": [
+    "AI",
+    "Systems"
+  ],
+  "body": "Mistral 5 Nano packs 95 billion parameters into a 40-block decoder, but only a fraction of those blocks use the classic softmax attention. The model allocates 8 blocks to softmax attention and the remaining 32 blocks to linear attention, a design the author calls a hybrid attention mix. This choice lets the model keep the expressive power of full attention where it matters most while slashing the cost of the majority of the layers.\n\n## Hybrid attention mix in Nano  \n\nThe hybrid approach mirrors the strategy used in Nemotron 3.5, where a small set of layers retain the full softmax formulation and the rest switch to a cheaper linear variant. In Nano, the 8 softmax blocks sit at the beginning of the decoder stack, providing high-quality context integration for the early token representations. The later 32 blocks replace the quadratic softmax computation with linear attention, which scales linearly with sequence length and therefore reduces both memory footprint and latency.  \n\nBecause only 20 % of the decoder layers run the expensive softmax, the overall compute budget stays close to that of a fully linear model, yet the early softmax layers preserve the ability to capture long-range dependencies that pure linear attention often misses. The author notes that this mix is one of the “interesting tweaks” that differentiate Mistral 5 from its Nemotron counterpart.\n\n## Sparse multi-query attention details  \n\nMistral 5 replaces the grouped-query attention (GQA) used in Nemotron with multi-query attention (MQA). In MQA every query head shares a single key head and a single value head, an extreme form of GQA that reduces the number of KV projections.  \n\nThe model also inherits the sparse attention mechanism from DeepSeek Sparse Attention (DSA). For each new token, an indexer selects up to 2,048 token positions from the full 1 million-token context window. Those positions are shared across all query heads, meaning each head attends to roughly 0.2 % of the total context. The KV cache still stores the full set of keys and values because future tokens may need them, but the per-token compute touches only the sparse subset.  \n\nTogether, MQA and the DSA-style indexer keep the attention cost low while preserving the ability to look back across very long contexts when the indexer deems certain positions important.\n\n## Gated DeltaProduct and shortcut latent MoE  \n\nBeyond attention, Nano introduces a variation of Gated DeltaNet called Gated DeltaProduct. The original DeltaNet updates a fixed-size memory matrix once per token. In Nano the same matrix receives three consecutive updates, each with its own key, value, and update strength.\n\nThe three updates can be expressed as a product of three state-transition matrices, which is why the name “DeltaProduct” is used. After the three writes, the matrix is read a single time. This design adds richer dynamics to the memory without a proportional increase in compute.\n\nThe MoE component also sees a change. The routed experts operate in a lower-dimensional latent space (1,536 dimensions versus the 5,632-dimensional feed-forward layers in Flash). A shortcut connection feeds the router and the experts with the input *before* the attention module.\n\nAs a result, ten of the eleven active experts can run in parallel with attention, and only the shared expert has to wait for the attention output. This “Shortcut Latent MoE” reduces the critical path latency of the MoE while still allowing expert specialization.\n\n## Performance on DGX Spark  \n\nRunning the 4-bit MXFP4 expert weights with a BF16 backbone on a DGX Spark, Nano delivers about 22 tokens per second using llama.cpp. The author compares this figure with a recent Qwen4-35B-A3B experiment that used the same 4-bit quantization. While the exact Qwen4 speed is not restated, the inclusion of the benchmark highlights that Nano’s hybrid attention and sparse MQA keep it comfortably within the hardware limits of a single DGX Spark node.  \n\nIn the broader Intelligence Index, Nano scores 35.64, trailing the larger Flash model (40.38) but still outperforming many contemporaries. On the Coding Agent Index, the gap between Flash and DeepSeek widens, suggesting that Nano’s design choices favor a balanced trade-off between raw capability and resource efficiency.\n\n## The takeaway  \n\nMistral 5 Nano’s architecture shows that mixing a small set of softmax layers with many linear layers, combined with sparse multi-query attention, can preserve long-range reasoning while staying within modest hardware budgets. The Gated DeltaProduct and Shortcut Latent MoE add expressive memory and expert capacity without inflating latency. For practitioners targeting single-node deployments, the hybrid design offers a concrete recipe: allocate full attention sparingly, use MQA with a sparse indexer, and place MoE processing before attention to overlap compute.",
+  "sources": [
+    {
+      "title": "Mistral 5 Architecture Notes",
+      "url": "https://sebastianraschka.com/blog/2026/mistral-5-architecture-notes.html"
+    }
+  ],
+  "popularity": 32,
+  "readingMinutes": 4,
+  "quality": {
+    "tone": 8,
+    "specificity": 8,
+    "engagement": 6,
+    "grounded": 8
+  },
+  "model": "openai/gpt-oss-120b",
+  "thumbnail": "/blog/mistral-5-nano-s-hybrid-attention-and-sparse-mqa-design.jpg",
+  "thumbnailCredit": {
+    "name": "Growtika",
+    "url": "https://unsplash.com/@growtika?utm_source=daivik_portfolio&utm_medium=referral",
+    "photoUrl": "https://unsplash.com/photos/an-abstract-image-of-a-sphere-with-dots-and-lines-nGoCBxiaRO0?utm_source=daivik_portfolio&utm_medium=referral"
+  }
+}
