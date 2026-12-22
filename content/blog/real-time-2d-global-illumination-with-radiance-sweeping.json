@@ -1,0 +1,33 @@
+{
+  "slug": "real-time-2d-global-illumination-with-radiance-sweeping",
+  "title": "Real-time 2D global illumination with radiance sweeping",
+  "date": "2026-12-22",
+  "excerpt": "A WebGPU demo shows radiance sweeping lighting a 3840×2160 scene in under 6 ms.",
+  "tags": [
+    "Web",
+    "Systems",
+    "Dev Tools"
+  ],
+  "body": "A 3840 × 2160 canvas can be lit in under 6 ms on an RTX 3080 Ti using a technique called radiance sweeping. The demo swaps two textures, walks each column pixel-by-pixel, and never slows down when lights, geometry, or material parameters change.\n\nThe prototype is written in WebGPU with WGSL compute shaders, and a WebGL fallback is also provided. Below is a concrete walk-through of how the algorithm works, its asymptotic cost, and the performance observed on both desktop and mobile hardware.\n\n## How radiance sweeping works per pixel  \n\nThe algorithm treats a column (or row) as a dynamic-programming chain. Starting at the left edge with black light, each pixel reads the result from its neighbor, adds what it emits, and passes the remainder on. In WGSL the core looks like this:\n\n```wgsl\nlet neighbor = pixel - vec2i(1, 0);\nlet paint = paintAt(neighbor);               // RGBA brush value\nlet emission = paint.rgb * paint.a;          // light created by the pixel\nlet transmission = 1.0 - paint.a;            // fraction of incoming light that passes\nlet outgoing = emission + transmission * light;\n```\n\n`paintAt` returns the brush’s RGBA value at the neighbor pixel. When the brush is fully transparent, `emission` is zero; when it is opaque, `transmission` becomes zero. The computed `outgoing` becomes the input `light` for the next pixel to the right.\n\nBecause a column only needs the previous column’s lighting texture, the shader reads from `previous` and writes to `current`:\n\n```wgsl\nfn readLight(row: i32) -> vec3f {\n  if (column == 0) { return vec3f(0.0); }\n  let addr = vec2i(row, column - 1);\n  return textureLoad(previous, addr, 0).rgb;\n}\n\n@compute @workgroup_size(64)\nfn sweep(@builtin(global_invocation_id) id: vec3u) {\n  let row = i32(id.x);\n  let pixel = vec2i(row, column);\n  let material = materialAt(pixel);\n  let incoming = readLight(row);\n  let out = material.emission + material.transmission * incoming;\n  textureStore(current, pixel, 0, vec4f(out, 1.0));\n}\n```\n\nA dispatch of four workgroups (256 rows / 64 threads per group) processes an entire column. After the dispatch finishes, the two textures are swapped and the next column is swept. The whole image therefore requires `N` dispatches for an `N × N` canvas.\n\n## Memory and time complexity  \n\nFor an `N × N` drawing with `K` directions per bin (the demo uses a single direction per sweep), the algorithm touches every pixel once per direction, yielding a runtime of O(N² K). The working memory holds only the current column of lighting results and the material data for the whole image, giving O(N K) auxiliary storage.\n\nIncluding the drawing texture and the lighting texture makes peak memory O(N² + N K). The author reports that a 3840 × 2160 image fits comfortably in GPU memory on both desktop and mobile devices.\n\n## Performance on desktop and mobile GPUs  \n\nMeasured timings on two platforms, using the same 4K canvas and the same WGSL shader, are:\n\n- Desktop RTX 3080 Ti: less than 6 ms for a full-resolution sweep.  \n- Reduced lighting resolution (one-third of color resolution): under 3 ms with barely noticeable quality loss.  \n- Phone (unspecified model): under 20 ms with the same reduced resolution, which is smooth enough for interactive use.\n\nThese numbers include the draw pass, the radiance sweep, and the texture swaps. The demo was tuned to avoid battery drain, which is why the reduced-resolution mode is the default on mobile.\n\n## What the demo leaves out and where to look next  \n\nThe walkthrough stops after the basic sweep. The author mentions two optimizations that will appear in a follow-up post:\n\n1. Holographic Radiance Cascades, a technique that builds a distance field to skip many empty pixels in a single step.  \n2. Additional directional bins, processing multiple light directions per pixel to improve angular fidelity.\n\nBoth optimizations increase the constant factor in the O(N² K) term but can reduce the number of passes needed for complex scenes. The current implementation deliberately avoids them to keep the demo simple and battery-friendly.\n\nIf experimentation is the goal, the author provides a WebGPU version that runs in browsers with WGSL support, and a WebGL fallback for environments where WebGPU is not yet available.\n\n## The takeaway  \n\nRadiance sweeping turns 2-D global illumination into a linear per-pixel recurrence that runs in a few milliseconds on high-end desktops and stays interactive on mobile devices. Treat each column as a dynamic-programming chain, read the neighbor’s lighting result, add emission, apply transmission, write the outgoing light, and swap the two lighting textures after each column. This pattern delivers real-time GI with modest memory use and predictable performance, even when lights and geometry change every frame.",
+  "sources": [
+    {
+      "title": "Radiance Sweeping – Building Real-Time Global Illumination",
+      "url": "https://jason.today/radiance-sweeping-post"
+    }
+  ],
+  "popularity": 2,
+  "readingMinutes": 4,
+  "quality": {
+    "tone": 8,
+    "specificity": 8,
+    "engagement": 7,
+    "grounded": 9
+  },
+  "model": "openai/gpt-oss-120b",
+  "thumbnail": "/blog/real-time-2d-global-illumination-with-radiance-sweeping.jpg",
+  "thumbnailCredit": {
+    "name": "Emily Bernal",
+    "url": "https://unsplash.com/@emilybernal?utm_source=daivik_portfolio&utm_medium=referral",
+    "photoUrl": "https://unsplash.com/photos/workspace-with-computer-monitor-and-tablet-BM3U_D2lygo?utm_source=daivik_portfolio&utm_medium=referral"
+  }
+}
