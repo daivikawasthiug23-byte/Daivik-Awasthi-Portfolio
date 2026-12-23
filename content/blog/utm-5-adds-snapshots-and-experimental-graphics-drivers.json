@@ -1,0 +1,32 @@
+{
+  "slug": "utm-5-adds-snapshots-and-experimental-graphics-drivers",
+  "title": "UTM 5 adds snapshots and experimental graphics drivers",
+  "date": "2026-12-23",
+  "excerpt": "UTM 5.0.8 introduces VM snapshots, DirectX on Windows 11, and Vulkan 1.3 support while raising the minimum OS versions.",
+  "tags": [
+    "Systems",
+    "Dev Tools"
+  ],
+  "body": "A new UTM 5 release lets you freeze a virtual machine at any moment and jump back later, all from a dedicated Snapshots tab. The same update also brings an experimental DirectX driver for Windows 11 guests, Vulkan 1.3 support for Linux guests, and a handful of Apple Virtualization tweaks on macOS. The following sections break down what each addition does and how to use it.\n\n## Snapshots let you save and restore VM state\n\nUTM 5 adds a Snapshots tab that records the complete state of a VM, CPU registers, memory, and attached devices, at the instant you click “Save”. The snapshot can be restored later, putting the VM back to exactly the same point in time. The feature works with QEMU-based VMs on both macOS and iOS 26, and with Apple Virtualization VMs on macOS 27.\n\nA concrete example: open a Windows 11 VM, install a piece of software, then hit the new “Save snapshot” button. If the installation later crashes the guest, you can select the snapshot and the VM will start as if the install never happened. No manual rollback or image copy is required.\n\nSnapshots also integrate with the existing disposable-VM workflow. You can create a VM, take a snapshot, run a risky test, and then revert to the clean state without rebuilding the whole machine. The release notes note that saving and restoring works with compressed disks, fixing a bug that previously broke this path.\n\n## Experimental DirectX driver for Windows 11 guests\n\nUTM now ships a DirectX graphics backend for Windows 11 guests on macOS. The driver is labeled experimental, and the release notes recommend a fresh Windows install to avoid instability. During the guest-tools installation you will be prompted to select the experimental driver; if you already have the older display-only driver, you must run the uninstall script on the ISO before installing the new one.\n\nThe driver enables modern accelerated graphics, but game compatibility is still limited. The notes also mention that the updated D3DMetal backend fixes DirectX 12 issues, and that Windows 3D acceleration now works on Apple Silicon Macs without Rosetta by falling back to DXMT. Because the driver is still in testing, expect occasional crashes or rendering glitches, especially with demanding titles.\n\n## Vulkan 1.3 support for Linux guests\n\nLinux guests can now use Vulkan 1.3 through the VirtIO Venus drivers that ship with Mesa. This brings the latest Vulkan features to VMs running on macOS, provided the guest uses the VirtIO GPU. The same release adds OpenGL 4.1 support via the new Apple Core OpenGL backend, but that backend does not handle Vulkan or DirectX.\n\nA known limitation is that Linux desktop rendering in Vulkan fails due to missing indirect draw support for geometry shaders. The release notes suggest configuring the guest to fall back to the older VirGL Gallium driver if you need a stable desktop experience. The update also fixes VirtIO GPU stalls that previously hung Windows at shutdown and caused 3D benchmarks on Linux to stall.\n\n## Apple Virtualization enhancements on macOS\n\nUTM 5 expands the Apple Virtualization framework integration. On macOS 27 you can now:\n\n- Pass USB devices through to the VM, letting a physical keyboard, mouse, or external drive appear inside the guest.\n- Enable Secure Boot for Linux guests, adding a hardware-rooted integrity check.\n- Run a VM in “no-save” mode, where all changes are discarded when the VM powers off.\n- Connect multiple VMs together with new networking modes, useful for multi-node testing.\n\nThe release also fixes several macOS-specific bugs: headless VMs no longer prevent the host from sleeping, closing a running VM now shows a proper confirmation dialog, and shaders that use instancing or integer vertex attributes render correctly with the Apple Core OpenGL backend. For Apple Silicon, the Hypervisor.framework now includes a built-in interrupt controller that improves performance on macOS 15.\n\n## The takeaway\n\nUTM 5’s snapshot feature makes stateful testing as simple as a button press, while the experimental DirectX driver and Vulkan 1.3 support push graphics-heavy workloads into the VM world. On macOS, tighter Apple Virtualization integration adds device passthrough and secure boot, rounding out a release that focuses on practical, incremental improvements rather than sweeping changes.",
+  "sources": [
+    {
+      "title": "UTM 5 brings snapshots and disposable VMs to Apple Virtualization",
+      "url": "https://github.com/utmapp/UTM/releases/tag/v5.0.8"
+    }
+  ],
+  "popularity": 14,
+  "readingMinutes": 4,
+  "quality": {
+    "tone": 8,
+    "specificity": 8,
+    "engagement": 7,
+    "grounded": 9
+  },
+  "model": "openai/gpt-oss-120b",
+  "thumbnail": "/blog/utm-5-adds-snapshots-and-experimental-graphics-drivers.jpg",
+  "thumbnailCredit": {
+    "name": "BoliviaInteligente",
+    "url": "https://unsplash.com/@boliviainteligente?utm_source=daivik_portfolio&utm_medium=referral",
+    "photoUrl": "https://unsplash.com/photos/logo--ZS3S9a3jEQ?utm_source=daivik_portfolio&utm_medium=referral"
+  }
+}
