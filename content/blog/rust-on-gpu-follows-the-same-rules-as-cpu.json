@@ -1,0 +1,31 @@
+{
+  "slug": "rust-on-gpu-follows-the-same-rules-as-cpu",
+  "title": "Rust on GPU follows the same rules as CPU",
+  "date": "2026-12-24",
+  "excerpt": "VectorWare shows that Rust code using threads and SIMD runs fast on GPUs without rewriting the kernels.",
+  "tags": [
+    "Systems"
+  ],
+  "body": "A Mandelbrot benchmark that splits the image rows across every available CPU core and processes 32 pixels at once with portable SIMD runs on the GPU without any source changes. The same binary, compiled with VectorWare’s GPU backend, beats a hand-tuned CUDA library on the same hardware. The result shows that Rust code written for the CPU can follow the same performance rules on a GPU.\n\nThe VectorWare team has spent a year building a runtime that brings Rust’s standard library, async/await, threads, and SIMD to the GPU. Each `std::thread` becomes a warp, and each SIMD lane maps to one of the warp’s 32 lanes. Because of that mapping, the classic CPU advice, use many threads, maximize SIMD, avoid contention, keep data close, has a direct GPU counterpart. The post walks through those four rules and shows how they translate to GPU code.\n\n## Mapping threads to warps\n\nOn a modern CPU the rule is simple: launch as many threads as there are cores, otherwise some cores sit idle. VectorWare’s runtime assigns each Rust thread to a GPU warp, which is a group of 32 hardware threads that execute in lockstep. A GPU can host thousands of warps simultaneously, far more than the dozens of CPU cores.\n\nThe Mandelbrot example creates one thread per image row using `std::thread::available_parallelism`. When the program runs on the GPU, each of those threads occupies a separate warp, keeping the GPU’s execution units busy.\n\nThe source does not require any special GPU launch code; the same `par_iter` or `thread::scope` pattern works unchanged. The catch is that the number of Rust threads should be large enough to saturate the GPU’s warp pool, just as on the CPU you need enough threads to fill all cores.\n\n## SIMD lanes become warp lanes\n\nCPU vector units let a single instruction operate on several data elements at once. Rust’s portable SIMD types, such as `Simd<f32, 32>`, compile to the appropriate SIMD instructions on each architecture. VectorWare extends this concept: each SIMD lane is bound to one lane of the warp that runs the thread.\n\n```rust\n#![feature(portable_simd)]\nuse std::simd::{Simd, Select};\nuse std::thread;\nconst SIZE: usize = 16_384;\nconst MAX_ITERATIONS: u32 = 1_000;\ntype Floats = Simd<f32, 32>;\ntype Counts = Simd<u32, 32>;\n\nfn escape_counts(cx: Floats, cy: Floats) -> Counts {\n    let (mut x, mut y) = (Floats::splat(0.0), Floats::splat(0.0));\n    let mut counts = Counts::splat(0);\n    for _ in 0..MAX_ITERATIONS { /* ... */ }\n    counts\n}\n```\n\nIn this code the `Floats` and `Counts` vectors hold 32 values, matching the 32 lanes of a warp. When the program runs on the GPU, the compiler emits one instruction per lane, and the warp executes all 32 lanes together. If a thread does not use SIMD, most of its warp’s lanes sit idle, wasting GPU resources. Therefore, writing SIMD-heavy Rust code automatically keeps every warp lane busy, just as it does on the CPU.\n\n## Avoiding contention on the GPU\n\nContention on the CPU appears when multiple threads share a lock or a piece of data; they end up waiting for each other and the extra cores provide little benefit. The same phenomenon occurs on the GPU because a waiting Rust thread ties up an entire warp. If a warp’s threads stall on a lock, the whole warp is stalled, reducing throughput.\n\nVectorWare’s runtime encourages the same lock-free patterns that Rust developers already use with crates like Crossbeam. The Mandelbrot benchmark, for example, gives each thread its own slice of the image and never shares mutable state. Because each thread works on independent data, there is no contention and every warp can progress without stalls. The source notes that minimizing contention is a key advice for both CPUs and GPUs.\n\n## Keep data close\n\nCPU performance suffers when a thread repeatedly fetches data from main memory, missing the cache. GPUs have an even tighter memory hierarchy: registers, shared memory, and L2 cache. Data that stays in registers or shared memory can be reused by all lanes of a warp without costly global memory accesses.\n\nThe Rust code in the example keeps the intermediate `x`, `y`, and `counts` vectors in registers for the duration of the inner loop. Because each thread works on its own 32-pixel block, the data stays resident in the warp’s registers throughout the iteration count. The source emphasizes that keeping data close is valuable on both CPUs and GPUs, and the same Rust patterns achieve it on the GPU backend.\n\n## The takeaway\n\nRust code that follows the classic CPU performance rules, many threads, heavy SIMD, no contention, and data locality, maps directly to GPU best practices when compiled with VectorWare.\n\nEach Rust thread becomes a warp, each SIMD lane becomes a warp lane, and the same code can beat a hand-written CUDA library without any GPU-specific rewrites. The practical step is to write Rust with Rayon, portable SIMD, and lock-free structures; the VectorWare runtime will automatically translate those choices into efficient GPU execution.",
+  "sources": [
+    {
+      "title": "Beating optimized CUDA with ordinary Rust",
+      "url": "https://www.vectorware.com/blog/beating-cuda-with-ordinary-rust/"
+    }
+  ],
+  "popularity": 32,
+  "readingMinutes": 4,
+  "quality": {
+    "tone": 8,
+    "specificity": 8,
+    "engagement": 7,
+    "grounded": 9
+  },
+  "model": "openai/gpt-oss-120b",
+  "thumbnail": "/blog/rust-on-gpu-follows-the-same-rules-as-cpu.jpg",
+  "thumbnailCredit": {
+    "name": "Fotis Fotopoulos",
+    "url": "https://unsplash.com/@ffstop?utm_source=daivik_portfolio&utm_medium=referral",
+    "photoUrl": "https://unsplash.com/photos/black-computer-keyboard-DuHKoV44prg?utm_source=daivik_portfolio&utm_medium=referral"
+  }
+}
