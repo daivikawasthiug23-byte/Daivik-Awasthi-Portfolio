@@ -1,0 +1,32 @@
+{
+  "slug": "zero-click-airdrop-chain-built-on-a-tls-bug",
+  "title": "Zero-click AirDrop chain built on a TLS bug",
+  "date": "2026-12-25",
+  "excerpt": "A TLS man-in-the-middle flaw lets an attacker deliver a malicious PDF via AirDrop without any user interaction.",
+  "tags": [
+    "Security",
+    "Systems"
+  ],
+  "body": "A few days ago Apple released a patch for CVE-2026-114015, a TLS man-in-the-middle bug that let an attacker pretend to be the owner of an iPhone. The fix lives in a single helper inside libboringssl.dylib.\n\nIn the vulnerable version the helper silently dropped the first certificate when it could not be parsed, allowing a crafted certificate list to slip past later checks. The patched code aborts if the leaf certificate fails, cutting off the spoofing path that the researchers at Calif later turned into a full-click-free AirDrop chain on iOS 27.3.\n\nThe Calif team demonstrated a five-step, zero-click attack that starts with the TLS bug, walks through AirDrop, a malicious PDF, a sandbox escape, and finally a kernel exploit. The video shows an iPhone 18 Pro on iOS 27.3 with AirDrop set to Contacts Only receiving a Christmas-card PDF from a laptop that holds no keys belonging to the phone’s owner.\n\nThe phone never touches the settings screen, yet the PDF opens, crashes the viewer, breaks out of the sandbox and draws snow over the home screen. The last three links are Calif’s own iOS 27.3 exploits; they are not described in detail because the focus of this post is the chain that turns a one-click attack into a true zero-click one.\n\nBelow is a walk-through of the three technical links that make the chain possible, followed by a short detection note.\n\n## How the TLS helper enabled identity spoofing  \n\nThe vulnerable function, `boringssl_helper_copy_certificates_from_CRYPTO_BUFFERs`, iterates over the list of `CRYPTO_BUFFER` objects received from the TLS peer and turns each blob into a `SecCertificateRef`. When `SecCertificateCreateWithBytes` returns `NULL` the old code logged an error and continued, except for the special case of index 0 where it simply skipped the entry.\n\n```c\nfor (size_t i = 0; i < sk_CRYPTO_BUFFER_num(buffers); i++) {\n    CRYPTO_BUFFER *buffer = sk_CRYPTO_BUFFER_value(buffers, i);\n    SecCertificateRef cert = SecCertificateCreateWithBytes(kCFAllocatorDefault,\n        CRYPTO_BUFFER_data(buffer), CRYPTO_BUFFER_len(buffer));\n    if (cert == NULL) {\n        os_log_error(log, \"Failed to extract certificate #%zu\", i);\n        continue;                 // ← old behaviour\n    }\n    CFArrayAppendValue(certificates, cert);\n    CFRelease(cert);\n}\n```\n\nBecause the leaf certificate (index 0) is the one that proves ownership, an attacker can prepend a malformed leaf followed by a valid intermediate and root chain. The loop discards the bad leaf, promotes the next certificate to position 0, and the rest of the system believes the peer presented a legitimate chain.\n\nThe patch changes the `if (i == 0)` branch to treat the failure as fatal, returning `NULL` and aborting the handshake. This single change blocks the promotion trick that the AirDrop chain relies on.\n\n## AirDrop accepts a forged PDF without user interaction  \n\nAirDrop’s Contacts Only mode checks the peer’s identity against the user’s address book. With the TLS bug, the laptop convinces the phone that it is a known contact, so the AirDrop UI opens automatically and treats the incoming item as trusted. The payload is a PDF that appears harmless in the AirDrop preview but contains a crafted exploit for the built-in PDF viewer.\n\nIn a normal workflow the system would wait for the user to tap the file before launching the viewer. The spoofed identity removes that gate: the system launches the viewer in the background, bypassing the “tap to open” step. This conversion of a one-click requirement into a zero-click step is the core of the attack.\n\n## From PDF viewer to kernel compromise  \n\nThe malicious PDF triggers a memory-corruption bug inside the viewer, giving the attacker code execution inside the viewer’s sandbox. From that sandbox a second exploit breaks out and reaches the kernel. Calif supplied its own iOS 27.3 kernel primitives; the final payload draws falling snow over the home screen to prove control.\n\nThe important observation is that any document-viewer vulnerability can be chained in the same way. Once the system treats the document as trusted, the attacker no longer needs a user gesture to reach the sandbox. The first two links, TLS spoofing and AirDrop acceptance, provide the “open” step automatically, turning a classic 1-click attack into a true zero-click chain.\n\n## Detection hints and indicators of compromise  \n\nCalif published a small set of IoCs that appear in unified logs and `sysdiagnose` output when the chain runs. The most reliable signal is a TLS handshake that logs an error like “Failed to extract certificate #0” followed by a successful AirDrop session from an unknown device while the phone’s AirDrop setting shows Contacts Only.\n\nA subsequent launch of `com.apple.PDFViewer` without a corresponding UI tap is another red flag. The researchers encourage teams to add a rule that flags a missing leaf certificate combined with an automatic AirDrop acceptance.\n\n## The takeaway  \n\nA single parsing mistake in `libboringssl.dylib` let an attacker masquerade as a trusted contact, which AirDrop then treated as safe and opened a malicious PDF automatically. Fixing the helper to abort on a missing leaf certificate removes the spoof path and restores the intended user-gesture barrier. When reviewing peer-to-peer services, ensure that identity checks depend on immutable certificate data rather than on lists that can be reordered by a parsing bug.",
+  "sources": [
+    {
+      "title": "A full 0-click AirDrop chain from a TLS bug",
+      "url": "https://calif.io/research/airdrop"
+    }
+  ],
+  "popularity": 6,
+  "readingMinutes": 4,
+  "quality": {
+    "tone": 8,
+    "specificity": 8,
+    "engagement": 7,
+    "grounded": 9
+  },
+  "model": "openai/gpt-oss-120b",
+  "thumbnail": "/blog/zero-click-airdrop-chain-built-on-a-tls-bug.jpg",
+  "thumbnailCredit": {
+    "name": "Bagus Hernawan",
+    "url": "https://unsplash.com/@bhaguz?utm_source=daivik_portfolio&utm_medium=referral",
+    "photoUrl": "https://unsplash.com/photos/hand-holding-smartphone-with-app-icons-A6JxK37IlPo?utm_source=daivik_portfolio&utm_medium=referral"
+  }
+}
