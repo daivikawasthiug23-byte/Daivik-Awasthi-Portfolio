@@ -1,0 +1,33 @@
+{
+  "slug": "reviving-natalie-with-ai-and-rust",
+  "title": "Reviving Natalie with AI and Rust",
+  "date": "2026-12-26",
+  "excerpt": "After a pause, the Ruby compiler Natalie was rewritten in Rust and boosted by GPT-6, bringing it close to production readiness.",
+  "tags": [
+    "AI",
+    "Systems",
+    "Dev Tools"
+  ],
+  "body": "Natalie began in late 2019 as a hobby ahead-of-time Ruby compiler. Over the next several years the author and close to 50 contributors added a garbage collector, a hash-map implementation and a Pratt parser. Progress was steady but slow, and the project lived on the side while the author watched TV or sipped morning coffee.\n\nIn late 2025 Claude appeared at the author’s day job, and the excitement of AI-assisted coding sparked a dramatic shift. By early 2026 the author set GPT-6 on the task, rewrote Natalie in Rust, and used the model to improve both compatibility and performance. The result is a compiler that is now close to a state the author would consider shipping software with.\n\n## Rewriting Natalie in Rust\n\nThe original Natalie codebase was written in C++ and grew organically over years of incremental work. When GPT-6 was introduced, the author asked the model to translate the existing code into Rust, a language known for memory safety and zero-cost abstractions. GPT-6 produced a line-by-line conversion, handling the garbage collector and hash-map structures while preserving the Pratt parser logic.\n\nThe author then reviewed the output, fixing a handful of edge-case mismatches that the model missed. The Rust rewrite eliminated several classes of undefined behavior that had occasionally surfaced in the C++ version, and it gave the project a modern build system that integrates cleanly with Cargo.\n\n## GPT-6 accelerates development\n\nBefore GPT-6, adding a new language feature could take weeks of manual debugging and testing. With the model, the author could describe the desired transformation in plain English and receive a ready-to-compile Rust module within minutes. GPT-6 also suggested idiomatic Rust patterns, such as using `Result` for error handling instead of custom error codes, which reduced boilerplate throughout the codebase.\n\nThe AI’s ability to generate test cases alongside implementation cut the feedback loop dramatically. Where a single iteration used to require a full compile-run-debug cycle, GPT-6 could produce a passing unit test on the first try, letting the author focus on higher-level design decisions.\n\n## Improved compatibility and performance\n\nCompatibility with existing Ruby code was a long-standing pain point. The original compiler sometimes rejected valid Ruby syntax that the interpreter accepted. GPT-6 helped by cross-referencing the official Ruby grammar and automatically generating missing parser rules. After the rewrite, the compiler could handle a broader subset of the language, including newer syntax introduced in Ruby 3.\n\nPerformance gains came from two sources. First, Rust’s ownership model allowed the compiler to eliminate many heap allocations that the C++ version performed during code generation. Second, GPT-6 suggested micro-optimizations in the code-emission phase, such as using bulk copies for constant pools. The author reports a noticeable reduction in compile time for typical Ruby programs and faster generated binaries compared with the previous version.\n\n## Community growth and future plans\n\nNatalie’s contributor count sits near 50, making it the author’s most collaborative project to date. The AI-driven rewrite attracted new contributors who were already comfortable with Rust, expanding the pool of potential maintainers. The author plans to open a regular “AI-assist” sprint where GPT-6 will be used to prototype experimental features, such as ahead-of-time type inference and an optional JIT fallback.\n\nDocumentation is being updated to include a “how to contribute with AI” guide, encouraging newcomers to use the model for code reviews and bug fixes. Long-term, the roadmap includes full Ruby 3 compatibility, support for native extensions, and a stable release that can be used in production pipelines.\n\n## The takeaway\n\nRewriting Natalie in Rust with GPT-6 turned a slow-moving hobby into a near-production compiler. The AI cut development time, broadened language compatibility and delivered measurable performance gains. The practical step is to let a capable model generate and review Rust code for existing projects, then use the output as a foundation for further optimization and community involvement.",
+  "sources": [
+    {
+      "title": "I Built a Ruby Compiler",
+      "url": "https://mpov.timmorgan.org/i-built-a-ruby-compiler-part-2/"
+    }
+  ],
+  "popularity": 8,
+  "readingMinutes": 3,
+  "quality": {
+    "tone": 7,
+    "specificity": 7,
+    "engagement": 6,
+    "grounded": 8
+  },
+  "model": "openai/gpt-oss-120b",
+  "thumbnail": "/blog/reviving-natalie-with-ai-and-rust.jpg",
+  "thumbnailCredit": {
+    "name": "Ilya Pavlov",
+    "url": "https://unsplash.com/@ilyapavlov?utm_source=daivik_portfolio&utm_medium=referral",
+    "photoUrl": "https://unsplash.com/photos/monitor-showing-java-programming-OqtafYT5kTw?utm_source=daivik_portfolio&utm_medium=referral"
+  }
+}
