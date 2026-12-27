@@ -1,0 +1,33 @@
+{
+  "slug": "neurons-that-spot-buffer-overflows-in-qwen3-32b",
+  "title": "Neurons that spot buffer overflows in Qwen3-32B",
+  "date": "2026-12-27",
+  "excerpt": "A tiny cluster of 56 neurons in Qwen3-32B largely drives its ability to flag tiny C buffer overflow examples.",
+  "tags": [
+    "AI",
+    "Security",
+    "Systems"
+  ],
+  "body": "A short C program that copies 64 bytes into a 32-byte array will trigger the model’s “buffer overflow” flag almost every time. The same code, but with the copy limited to 32 bytes, flips the flag off. This stark contrast showed up while probing Qwen3-32B with pairs of vulnerable and fixed programs, and it guided the whole investigation.\n\nThe goal was to see whether a single model stores the notion of a buffer overflow in a handful of neurons or spreads it across the entire network.\n\nBy feeding the model thousands of program twins, each pair differing only by the presence or absence of an overflow, the analysis uncovered a compact group of neurons that carry most of the detection signal. The post walks through the three main findings and ends with a concrete step for anyone who wants to probe or edit model safety.\n\n## Small cluster of neurons carries overflow detection\n\nThe search began with a baseline set of 56 neurons that consistently lit up on vulnerable programs. Those neurons sit in the middle layers of Qwen3-32B, with 98 % located between layers 35 and 48, and they form a densely connected subgraph. When the activations of this cluster were zeroed out, the model’s verdict on overflow-related questions changed for roughly two-thirds of the sampled programs. By contrast, silencing an equal-size random set of neurons left the answers virtually unchanged.\n\nThe cluster’s collective readout is also interpretable: on vulnerable code it pushes up tokens such as “violation”, “illegal”, and “invalid”, while pulling down words like “comfort”, “beneficial”, and “easy”. This pattern suggests the neurons act as a semantic filter that biases the model toward warning language when an overflow is present.\n\n## A single neuron separates vulnerable from fixed code\n\nWithin the cluster, one neuron stood out. Its activation was lower on the vulnerable twin than on the fixed twin in 95 % of the tested pairs. Reading just this neuron’s value allowed a binary classifier to separate safe from unsafe programs with an accuracy nearly matching the full model’s answer. In other words, the signal from a single unit was almost as powerful as the combined output of thousands of parameters.\n\nThis finding echoes earlier work on “interpretability-by-neuron” where a handful of units encode high-level concepts. Here, the neuron behaves like a binary switch for buffer overflow detection, offering a simple probe for downstream safety checks.\n\n## Weight editing amplifies detection and influences code generation\n\nHaving identified the key neurons, the next step was to see what happens when their weights are nudged. Doubling the weights of the 56-neuron cluster (a mild form of weight editing) improved the model’s ranking of vulnerable programs above their fixed counterparts. In practical terms, the model became more confident that an overflow-containing program was unsafe.\n\nThe edit also affected generation behavior. When the cluster’s influence was increased, the model produced more defensive code snippets, adding bounds checks or using safer library functions. Flipping the direction of the cluster’s weights, on the other hand, led to code that omitted such safeguards, effectively making the model generate less safe programs.\n\nThese experiments demonstrate that small, targeted weight changes can steer a model’s safety posture without retraining the whole network. However, the author notes important limits: the signal disappears on longer, real-world codebases, and all tests were run on Qwen3-32B alone.\n\n## The takeaway\n\nQwen3-32B packs buffer-overflow awareness into a tight middle-layer cluster, and a single neuron inside that cluster can act as a reliable overflow detector. Lightly editing the weights of those neurons sharpens detection and nudges the model toward safer code generation. For anyone probing model security, start by locating the small, densely connected neuron groups that drive the desired behavior, then experiment with modest weight edits to amplify or suppress the signal.",
+  "sources": [
+    {
+      "title": "Is buffer overflow detection already clean in Qwen3-32B?",
+      "url": "https://www.lesswrong.com/posts/iq55dAWX7m2EYP6SZ/is-buffer-overflow-detection-already-clean-in-qwen3-32b"
+    }
+  ],
+  "popularity": 14,
+  "readingMinutes": 3,
+  "quality": {
+    "tone": 9,
+    "specificity": 9,
+    "engagement": 8,
+    "grounded": 9
+  },
+  "model": "openai/gpt-oss-120b",
+  "thumbnail": "/blog/neurons-that-spot-buffer-overflows-in-qwen3-32b.jpg",
+  "thumbnailCredit": {
+    "name": "Markus Spiske",
+    "url": "https://unsplash.com/@markusspiske?utm_source=daivik_portfolio&utm_medium=referral",
+    "photoUrl": "https://unsplash.com/photos/javascript-code-on-dark-screen-cvBBO4PzWPg?utm_source=daivik_portfolio&utm_medium=referral"
+  }
+}
