@@ -1,0 +1,32 @@
+{
+  "slug": "enable-legacy-bios-on-uefi-only-pcs-with-rebios",
+  "title": "Enable legacy BIOS on UEFI-only PCs with ReBIOS",
+  "date": "2026-12-30",
+  "excerpt": "ReBIOS drops a SeaBIOS CSM into a minimal hypervisor so legacy OSes can boot on modern UEFI-only hardware.",
+  "tags": [
+    "Systems",
+    "Dev Tools"
+  ],
+  "body": "A recent ultrabook that ships only with UEFI firmware still needs to run a Windows 95 installer for a legacy-only workstation. The firmware refuses to hand control to the old BIOS code the installer expects, and the machine simply boots to the UEFI boot manager and stops.\n\nReBIOS fills that gap by embedding a SeaBIOS-based Compatibility Support Module (CSM) inside a tiny EFI application. When the firmware executes the application, ReBIOS launches a minimal hypervisor, passes the real hardware straight through, and presents a traditional BIOS environment to the legacy OS. In practice it works as a drop-in replacement for the long-gone CSMWrap binary.\n\nThe repository describes ReBIOS as an EFI application that runs a CSM build of SeaBIOS, boots the legacy OS under a hypervisor that uses Intel VT-x or AMD-V, and only emulates the pieces modern PCs no longer provide.\n\nThe result is a fully functional legacy BIOS on any class-3 UEFI-only system, without modifying the firmware itself. This guide walks through the exact steps needed to get a classic OS running on a 64-bit UEFI machine, using only the files supplied by the ReBIOS project.\n\nYou will learn how to:\n\n* Deploy the `rebios.efi` binary to a FAT-formatted EFI system partition.  \n* Boot a legacy OS through SeaBIOS after the firmware loads ReBIOS.  \n* Avoid the unsupported Ventoy multiboot tool and instead use a dedicated USB stick or a FAT partition on the target drive.\n\n## Drop ReBIOS onto a FAT-formatted EFI system partition  \n\nFirst, a FAT12/16/32 partition that the firmware can read is required. The project’s README specifies the exact layout: the EFI system partition must contain the path `/EFI/BOOT/BOOTX64.EFI`. The binary itself is available from the ReBIOS Releases page on GitHub.\n\n1. Create a small FAT partition on the drive that will host the legacy OS.  \n2. Mount the partition and create the directory hierarchy `EFI/BOOT`.  \n3. Copy the downloaded `rebios.efi` into that directory and rename it to `BOOTX64.EFI`.\n\nBecause the path is hard-coded, any deviation prevents the firmware from recognizing the file. Once the file is in place, the firmware lists the drive as a bootable UEFI device, just as it would for any other EFI application.\n\n## Select the UEFI boot entry and let SeaBIOS take over  \n\nAfter the file is deployed, reboot the machine and open the firmware’s boot menu. Choose the UEFI entry that corresponds to the drive containing `BOOTX64.EFI`. The firmware loads the binary, which immediately starts the ReBIOS hypervisor and then hands control to SeaBIOS. SeaBIOS implements the classic BIOS interrupt interface (INT 13h, INT 10h, etc.), allowing a DOS installer or a Windows 95 setup program to run as if a physical BIOS chip were present.\n\nThe project recommends using an MBR (MS-DOS) partition table on the same drive. UEFI firmware can boot from MBR partitions, and most legacy operating systems expect the disk geometry that an MBR layout provides. With that table in place, SeaBIOS presents the same geometry to the OS, eliminating the need for additional configuration.\n\n## Use a dedicated ReBIOS USB stick instead of Ventoy  \n\nVentoy is a popular multiboot utility, but the ReBIOS maintainers explicitly refuse support for it. The source notes that Ventoy’s GRUB-based manager rewrites BIOS INT 13h calls and injects its own drivers, which conflicts with the hypervisor that ReBIOS relies on. Issues filed while using Ventoy are closed without comment, and repeat offenders are banned from the organization.\n\nA safer approach is to prepare a USB stick that contains only ReBIOS. The releases provide a pre-built image named `rebios-usb.img`. Write the image to a USB flash drive with a tool such as Rufus or balenaEtcher.\n\nWhen the stick is plugged in, the firmware treats it as a separate boot medium, leaving the legacy OS’s own disks untouched. This method is especially useful for operating systems installed on NTFS or other non-FAT filesystems, because those partitions do not need a FAT EFI system partition for ReBIOS.\n\n## Deploy ReBIOS from a USB stick without touching the target drive  \n\nIf the legacy OS resides on a drive that cannot be modified, perhaps because it uses a proprietary file system, ReBIOS can run entirely from its own USB stick. The `rebios-usb.img` image contains a minimal FAT partition with the required `/EFI/BOOT/BOOTX64.EFI` file already in place. After writing the image, simply select the USB stick’s UEFI entry at boot time. SeaBIOS will then boot the legacy OS from its original drive, while ReBIOS itself occupies only a single USB port.\n\nThe only limitation is that ReBIOS exists solely for 64-bit (x86-64) UEFI firmware; there is no `BOOTIA32.EFI` binary for 32-bit UEFI systems. All supported hardware must therefore provide VT-x or AMD-V extensions, which are present on virtually every modern laptop and desktop.\n\n## The takeaway  \n\nReBIOS restores a full legacy BIOS environment on any UEFI-only, 64-bit system by placing a SeaBIOS CSM EFI binary at `/EFI/BOOT/BOOTX64.EFI` on a FAT partition or by booting from a dedicated USB stick. After the firmware loads `rebios.efi`, SeaBIOS hands control to the old operating system without any firmware hacks. Avoid Ventoy entirely; use the official ReBIOS image on a FAT-formatted partition or a standalone USB stick for reliable, hassle-free legacy OS boot.",
+  "sources": [
+    {
+      "title": "ReBIOS: Get legacy BIOS back on UEFI-only systems",
+      "url": "https://github.com/ReBIOS-Project/ReBIOS"
+    }
+  ],
+  "popularity": 8,
+  "readingMinutes": 4,
+  "quality": {
+    "tone": 8,
+    "specificity": 8,
+    "engagement": 7,
+    "grounded": 9
+  },
+  "model": "openai/gpt-oss-120b",
+  "thumbnail": "/blog/enable-legacy-bios-on-uefi-only-pcs-with-rebios.jpg",
+  "thumbnailCredit": {
+    "name": "Alexandre Debiève",
+    "url": "https://unsplash.com/@alexkixa?utm_source=daivik_portfolio&utm_medium=referral",
+    "photoUrl": "https://unsplash.com/photos/macro-photography-of-black-circuit-board-FO7JIlwjOtU?utm_source=daivik_portfolio&utm_medium=referral"
+  }
+}
