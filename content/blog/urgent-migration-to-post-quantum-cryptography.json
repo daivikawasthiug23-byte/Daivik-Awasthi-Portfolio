@@ -1,0 +1,32 @@
+{
+  "slug": "urgent-migration-to-post-quantum-cryptography",
+  "title": "Urgent migration to post-quantum cryptography",
+  "date": "2026-12-31",
+  "excerpt": "NIST now deprecates small elliptic curves and plans to disallow all quantum-vulnerable public-key algorithms by 2032.",
+  "tags": [
+    "Security",
+    "Systems"
+  ],
+  "body": "A recent update on the NIST Cryptographic Algorithm Transitions page moved elliptic-curve cryptography (ECC) on curves smaller than 384 bits, specifically P-256 and Ed25519, to the deprecated list, effective immediately. At the same time, finite-field Diffie-Hellman and MQV with FIPS 186-type parameters are listed as disallowed today.\n\nThe change is driven by accelerating progress toward a quantum-capable computer and fresh cryptanalytic results from U.S. frontier labs. Executive Order 14412 calls for an urgent migration to post-quantum cryptography (PQC). This post explains why the small curves are being retired, outlines the key dates NIST has published, and points to the PQC algorithms intended to replace RSA and ECC.\n\nThe agency’s transition page, last updated December 30 2026, shows the current status of each algorithm and the dates when its status changes. Organizations can use this page as the definitive source for compliance timelines, superseding the older guidance in SP 800-131A and NIST IR 8547. The page will be updated as new research emerges, so monitoring the official site is essential.\n\n## Why the small elliptic curves are deprecated now  \n\nNIST cites two converging risks. A quantum-ready adversary could solve the discrete-log problem that underlies all ECC schemes. In parallel, recent classical cryptanalysis disclosed by frontier labs has lowered the security margin for curves under 384 bits. Together, these findings mean that P-256 and Ed25519 no longer meet the agency’s baseline for long-term confidentiality and integrity.\n\nThe “urgent migration” language in Executive Order 14412 reflects a defensive posture: replace vulnerable primitives before they become exploitable at scale. By moving the small curves to the deprecated bucket now, NIST forces organizations to stop provisioning new keys on those curves and to begin a systematic rollout of quantum-resistant alternatives.\n\n## Key dates for deprecation and disallowance  \n\n- Now, ECC on curves smaller than 384 bits (P-256, Ed25519) is deprecated; finite-field Diffie-Hellman and MQV with FIPS 186-type parameters are disallowed.  \n- After 31 December 2027, Those small curves become fully disallowed, except for legacy verification of existing signatures and key recomputation for already-protected data.  \n- After 31 December 2028, Larger curves such as P-384 and other quantum-vulnerable public-key algorithms, including RSA, are deprecated.  \n- After 31 December 2032, All quantum-vulnerable public-key algorithms are planned to be generally disallowed.\n\nThese milestones replace the older transition guidance and represent the timeline that organizations must follow to stay compliant.\n\n## PQC algorithms that replace RSA and ECC  \n\nNIST has already standardized three families of algorithms to fill the gap left by RSA and ECC. The key-encapsulation mechanism ML-KEM, defined in FIPS 203, is a lattice-based scheme designed for key exchange and hybrid encryption.\n\nFor digital signatures, NIST standardized ML-DSA in FIPS 204, another lattice-based algorithm that offers security levels comparable to the legacy schemes it replaces. Finally, SLH-DSA, described in FIPS 205, is a stateless hash-based signature algorithm that provides strong security guarantees even against future quantum attacks, though its performance characteristics differ from the lattice-based options.\n\nEach family includes multiple security levels, allowing implementers to match the protection level of the legacy algorithm they are replacing. For example, an RSA deployment can be swapped for ML-KEM for key exchange and ML-DSA for signatures, preserving a similar security margin while gaining quantum resistance.\n\nThe transition page notes that NIST remains confident in the security of these standards after assessing the recent research, which is why the agency can accelerate the migration schedule without waiting for a final “post-quantum ready” label.\n\n## The takeaway  \n\nSmall elliptic curves such as P-256 and Ed25519 are deprecated today, with a hard disallowance after 2027. Organizations should stop issuing new keys on those curves now and begin planning a switch to the NIST-approved PQC suites, ML-KEM, ML-DSA, and SLH-DSA, before the broader deprecation of RSA and larger curves kicks in. Aligning migration plans with the published deadlines keeps systems compliant and protects them against the imminent quantum threat.",
+  "sources": [
+    {
+      "title": "Cryptographic Algorithm Transitions",
+      "url": "https://csrc.nist.gov/projects/crypto-transitions"
+    }
+  ],
+  "popularity": 52,
+  "readingMinutes": 3,
+  "quality": {
+    "tone": 8,
+    "specificity": 8,
+    "engagement": 7,
+    "grounded": 9
+  },
+  "model": "openai/gpt-oss-120b",
+  "thumbnail": "/blog/urgent-migration-to-post-quantum-cryptography.jpg",
+  "thumbnailCredit": {
+    "name": "Philipp Katzenberger",
+    "url": "https://unsplash.com/@fantasyflip?utm_source=daivik_portfolio&utm_medium=referral",
+    "photoUrl": "https://unsplash.com/photos/closeup-photo-of-turned-on-blue-and-white-laptop-computer-iIJrUoeRoCQ?utm_source=daivik_portfolio&utm_medium=referral"
+  }
+}
