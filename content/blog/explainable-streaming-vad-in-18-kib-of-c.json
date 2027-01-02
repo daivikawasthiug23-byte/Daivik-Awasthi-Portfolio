@@ -1,0 +1,33 @@
+{
+  "slug": "explainable-streaming-vad-in-18-kib-of-c",
+  "title": "Explainable streaming VAD in 18 KiB of C",
+  "date": "2027-01-02",
+  "excerpt": "A pure-C voice activity detector reaches state-of-the-art accuracy with a 0.79% weight footprint of a neural model.",
+  "tags": [
+    "AI",
+    "Systems",
+    "Dev Tools"
+  ],
+  "body": "A recent arXiv paper demonstrates a streaming voice activity detector that fits in a single-file C library of 17.9 KiB. That size is 0.79 % of the 2.22 MiB ONNX weight file used by Silero v5, yet the detector runs at 0.00125 RTF, about 801 × real-time on one core. The author calls the implementation code-vad and claims state-of-the-art accuracy without any neural network or heap allocation.\n\nThe reader will see why a pure-code VAD matters, how the library stays under 18 KiB, and how its performance and error rates compare with popular neural baselines. The final section distills a single actionable insight.\n\n## Why pure-code VAD matters\n\nModern streaming VADs typically embed a trained neural network and rely on an external runtime such as ONNX or TensorFlow Lite. Those runtimes add megabytes of weight data and hidden execution paths that are hard to audit. When a system must run on a constrained device, for example an IoT microphone or a low-power edge processor, the extra memory and CPU cycles become a liability.  \n\nA pure-code approach removes the opaque model entirely. All decisions are expressed as closed-form formulas, which makes the logic inspectable and reproducible. The paper notes that the stripped library contains no per-frame heap allocation, meaning memory usage stays constant and predictable. This predictability simplifies certification for safety-critical applications and enables developers to trace a false-positive back to a specific acoustic cue.\n\n## How code-vad fits in a tiny footprint\n\nThe implementation lives in 1,532 lines of standalone C99. All learned parameters collapse to 857 Gaussian entries, 772 stored as INT8 and 85 as FP32, together occupying just 1.29 KiB. Those parameters feed a 13-class regularized quadratic discriminant analysis (QDA) scorer that operates in an eight-dimensional Fisher subspace.  \n\nThe feature pipeline includes three main components: a whitened pitch-motion extractor, an eight-harmonic phase-vocoder, and a minimum-statistics noise estimator. Each runs causally on 10 ms frames, so the detector can be used in real-time streaming without buffering. Because the code avoids any external neural-network library, the final binary size is 17.9 KiB (0.79 % of Silero v5’s weights). That makes the library 17.1 × smaller than TEN VAD’s core library and 2.8 × smaller than the WebRTC VAD implementation.\n\n## Performance and accuracy compared to neural baselines\n\nOn the frozen development split, code-vad achieves a false-alarm (FA) rate of 0.0777 at 5 % miss rate. By contrast, TEN VAD records 0.2508 and the two WebRTC modes report 0.5624 and 0.4991 respectively. Silero v5, the neural baseline, posts 0.0887 FA at the same miss rate, so code-vad is actually better on that metric.\n\nROC-AUC, a threshold-independent measure, is 0.9764 for code-vad versus 0.9684 for Silero v5. When the false-alarm target is tightened to 1 %, code-vad’s FA drops to 0.2407, more than twice as low as Silero’s 0.5127. For singing detection, code-vad’s FA at 5 % miss is 0.0812, a 2.7 × improvement over Silero’s 0.2210.  \n\nLatency also improves: onset and offset lags average 70 ms and 60 ms, compared with 90 ms and 100 ms for the neural baseline. The paper reports 2,244 external ablations that illustrate how each acoustic cue contributes to the final decision, reinforcing the explainability claim.\n\nReal-world tests show a small gap: AUC falls to 0.850 for code-vad versus 0.902 for the neural model, and in babble noise the numbers are 0.724 versus 0.779. Those gaps indicate where neural models still have an edge, but the pure-code solution remains competitive for most practical scenarios while offering far lower resource usage.\n\n## The takeaway\n\nA streaming VAD can be built entirely in portable C, stay under 18 KiB, and run hundreds of times faster than real time, all while matching or exceeding the accuracy of heavyweight neural baselines. For any deployment where memory, latency, or auditability are critical, replacing a neural VAD with code-vad’s closed-form approach delivers measurable benefits.",
+  "sources": [
+    {
+      "title": "Detecting speech without AI in just 18 KiB of C",
+      "url": "https://arxiv.org/abs/2612.49265"
+    }
+  ],
+  "popularity": 9,
+  "readingMinutes": 3,
+  "quality": {
+    "tone": 8,
+    "specificity": 8,
+    "engagement": 7,
+    "grounded": 9
+  },
+  "model": "openai/gpt-oss-120b",
+  "thumbnail": "/blog/explainable-streaming-vad-in-18-kib-of-c.jpg",
+  "thumbnailCredit": {
+    "name": "James Kovin",
+    "url": "https://unsplash.com/@james2k?utm_source=daivik_portfolio&utm_medium=referral",
+    "photoUrl": "https://unsplash.com/photos/black-and-green-audio-mixer-F2h_WbKnX4o?utm_source=daivik_portfolio&utm_medium=referral"
+  }
+}
